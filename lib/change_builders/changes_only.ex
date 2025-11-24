@@ -12,12 +12,21 @@ defmodule AshPaperTrail.ChangeBuilders.ChangesOnly do
     if Ash.Changeset.changing_attribute?(changeset, attribute.name) do
       value = Map.get(result, attribute.name)
 
-      {:ok, dumped_value} =
-        Ash.Type.dump_to_embedded(attribute.type, value, attribute.constraints)
+      case dump_to_embedded(attribute, value) do
+        {:ok, dumped_value} ->
+          Map.put(changes, attribute.name, dumped_value)
 
-      Map.put(changes, attribute.name, dumped_value)
+        :error ->
+          changes
+      end
     else
       changes
     end
+  end
+
+  defp dump_to_embedded(_attribute, %Ash.NotLoaded{}), do: :error
+
+  defp dump_to_embedded(attribute, value) do
+    Ash.Type.dump_to_embedded(attribute.type, value, attribute.constraints)
   end
 end
